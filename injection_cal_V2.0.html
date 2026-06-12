@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Injection Calc Pro — คำนวณงานฉีดพลาสติก</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { kanit: ['Kanit','sans-serif'] },
+      colors: {
+        bg: '#0B0D13', card: '#141722', 'card-alt': '#1A1E2E',
+        accent: '#F59E0B', 'accent-d': '#D97706', 'accent-l': '#FCD34D',
+        bdr: '#252A3A', muted: '#6B7280'
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Kanit', sans-serif;
+    background: #0B0D13; color: #E5E7EB;
+    min-height: 100vh; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(245,158,11,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,158,11,0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  body::after {
+    content: ''; position: fixed; top: -250px; left: 50%; transform: translateX(-50%);
+    width: 900px; height: 600px; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse, rgba(245,158,11,0.07), transparent 70%);
+  }
+  .z1 { position: relative; z-index: 1; }
+  .tab-btn {
+    padding: 10px 16px; border-radius: 10px 10px 0 0;
+    background: transparent; color: #6B7280; border: none; cursor: pointer;
+    font-family: 'Kanit'; font-size: 0.85rem; font-weight: 400;
+    transition: all 0.25s; white-space: nowrap; border-bottom: 2px solid transparent;
+  }
+  .tab-btn:hover { color: #D1D5DB; background: rgba(245,158,11,0.05); }
+  .tab-btn.active { color: #F59E0B; background: #141722; border-bottom-color: #F59E0B; font-weight: 600; }
+  .tab-panel { display: none; animation: fadeUp 0.35s ease; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .inp-group label { display: block; font-size: 0.8rem; color: #9CA3AF; margin-bottom: 4px; font-weight: 400; }
+  .inp-group input, .inp-group select {
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    background: #0F1219; border: 1px solid #252A3A; color: #E5E7EB;
+    font-family: 'Kanit'; font-size: 0.95rem; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .inp-group input:focus, .inp-group select:focus {
+    border-color: #F59E0B; box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+  }
+  .inp-group .unit {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 0.75rem; color: #6B7280; pointer-events: none;
+  }
+  .inp-wrap { position: relative; }
+  .inp-wrap input { padding-right: 48px; }
+  .btn-calc {
+    padding: 12px 32px; border-radius: 10px; border: none; cursor: pointer;
+    font-family: 'Kanit'; font-size: 0.95rem; font-weight: 600;
+    background: linear-gradient(135deg, #F59E0B, #D97706);
+    color: #0B0D13; transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(245,158,11,0.25);
+  }
+  .btn-calc:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(245,158,11,0.35); }
+  .btn-calc:active { transform: translateY(0); }
+  .btn-save {
+    padding: 10px 20px; border-radius: 8px; border: 1px solid #252A3A;
+    background: transparent; color: #9CA3AF; cursor: pointer;
+    font-family: 'Kanit'; font-size: 0.85rem; transition: all 0.2s;
+  }
+  .btn-save:hover { border-color: #F59E0B; color: #F59E0B; }
+  .btn-del {
+    padding: 6px 14px; border-radius: 6px; border: 1px solid #3B1515;
+    background: rgba(239,68,68,0.1); color: #EF4444; cursor: pointer;
+    font-family: 'Kanit'; font-size: 0.78rem; transition: all 0.2s;
+  }
+  .btn-del:hover { background: rgba(239,68,68,0.2); }
+  .res-card {
+    background: linear-gradient(135deg, #1A1E2E, #141722);
+    border: 1px solid #252A3A; border-radius: 12px; padding: 20px; transition: all 0.3s;
+  }
+  .res-card:hover { border-color: rgba(245,158,11,0.3); }
+  .res-val { font-size: 2rem; font-weight: 900; color: #FCD34D; line-height: 1.1; }
+  .res-unit { font-size: 0.85rem; color: #9CA3AF; font-weight: 300; }
+  .res-label { font-size: 0.78rem; color: #6B7280; margin-top: 4px; }
+  .bar-track { width: 100%; height: 8px; background: #0F1219; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; background: linear-gradient(90deg, #F59E0B, #FCD34D); }
+  .bar-fill.warn { background: linear-gradient(90deg, #EF4444, #F87171); }
+  .bar-fill.ok { background: linear-gradient(90deg, #10B981, #34D399); }
+  .formula-box {
+    background: rgba(245,158,11,0.04); border: 1px solid rgba(245,158,11,0.12);
+    border-radius: 8px; padding: 12px 16px; font-size: 0.82rem;
+    color: #D1D5DB; line-height: 1.8; margin-bottom: 20px;
+  }
+  .formula-box .sym { color: #FCD34D; font-weight: 600; }
+  #toast-box { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast-item {
+    padding: 12px 20px; border-radius: 10px; font-size: 0.85rem;
+    transform: translateX(120%); transition: transform 0.35s ease;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 8px;
+  }
+  .toast-item.show { transform: translateX(0); }
+  .toast-item.ok { background: #065F46; color: #A7F3D0; border: 1px solid #10B981; }
+  .toast-item.err { background: #7F1D1D; color: #FCA5A5; border: 1px solid #EF4444; }
+  .toast-item.info { background: #1E3A5F; color: #93C5FD; border: 1px solid #3B82F6; }
+  .tab-scroll { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
+  .tab-scroll::-webkit-scrollbar { height: 3px; }
+  .tab-scroll::-webkit-scrollbar-thumb { background: #252A3A; border-radius: 3px; }
+  .save-card { background: #141722; border: 1px solid #252A3A; border-radius: 12px; padding: 16px; transition: all 0.2s; }
+  .save-card:hover { border-color: rgba(245,158,11,0.2); }
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 8px rgba(245,158,11,0.2); }
+    50% { box-shadow: 0 0 20px rgba(245,158,11,0.4); }
+  }
+  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; animation: pulse-glow 2s ease-in-out infinite; display: inline-block; }
+  .part-name-input {
+    padding: 10px 14px 10px 36px; border-radius: 8px;
+    background: #0F1219; border: 1px solid #252A3A; color: #E5E7EB;
+    font-family: 'Kanit'; font-size: 0.95rem; outline: none; width: 100%;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .part-name-input:focus { border-color: #F59E0B; box-shadow: 0 0 0 3px rgba(245,158,11,0.12); }
+  .part-name-input::placeholder { color: #4B5563; }
+
+  /* ตัวเลือกรูปทรง */
+  .shape-opt {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid #252A3A; background: #0F1219;
+    transition: all 0.2s; flex: 1; min-width: 0;
+  }
+  .shape-opt:hover { border-color: #3B4252; background: #151A28; }
+  .shape-opt.active { border-color: #F59E0B; background: rgba(245,158,11,0.06); }
+  .shape-opt .shape-icon {
+    width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(245,158,11,0.08); color: #F59E0B; font-size: 0.9rem;
+  }
+  .shape-opt.active .shape-icon { background: rgba(245,158,11,0.15); }
+  .shape-opt .shape-text { font-size: 0.78rem; color: #9CA3AF; line-height: 1.3; }
+  .shape-opt.active .shape-text { color: #E5E7EB; }
+  .shape-opt .shape-text b { display: block; color: #E5E7EB; font-size: 0.85rem; }
+
+  /* ภาพประกอบรูปทรง */
+  .shape-preview {
+    background: #0F1219; border: 1px solid #252A3A; border-radius: 10px;
+    padding: 16px; display: flex; align-items: center; justify-content: center;
+    min-height: 100px; margin-bottom: 16px;
+  }
+  .shape-preview svg { max-width: 200px; max-height: 80px; }
+
+  .hidden { display: none !important; }
+  @media (max-width: 768px) {
+    .tab-btn { font-size: 0.75rem; padding: 8px 12px; }
+    .res-val { font-size: 1.5rem; }
+    .shape-opt { padding: 8px 10px; }
+    .shape-opt .shape-icon { width: 30px; height: 30px; font-size: 0.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="toast-box"></div>
+
+<div class="z1 max-w-6xl mx-auto px-4 py-6">
+  <header class="mb-6">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-accent to-accent-d flex items-center justify-center">
+        <i class="fas fa-industry text-bg text-lg"></i>
+      </div>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-black tracking-tight text-white">Injection Calc Pro V2.0.0</h1>
+        <p class="text-muted text-xs md:text-xl font-light">เครื่องมือคำนวณงานฉีดพลาสติก — ข้อมูลจัดเก็บในเครื่อง (Local Storage)</p>
+      </div>
+      <div class="ml-auto flex items-center gap-2 text-xs text-muted">
+        <span class="pulse-dot"></span> พร้อมใช้งาน
+      </div>
+    </div>
+  </header>
+
+  <!-- ชื่อชิ้นงาน + เลือกวัสดุ -->
+  <div class="bg-card border border-bdr rounded-xl p-4 mb-4 space-y-3">
+    <div class="inp-group">
+      <label><i class="fas fa-tag mr-1 text-accent"></i> ชื่อชิ้นงาน / โปรเจกต์</label>
+      <div class="relative">
+        <i class="fas fa-pen-clip absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+        <input type="text" id="partName" class="part-name-input" placeholder="เช่น ถังพลาสติก 20L, ฝาครอบแบตเตอรี่, แกนรอก...">
+      </div>
+    </div>
+    <div class="flex flex-wrap items-end gap-4">
+      <div class="inp-group flex-1 min-w-[200px]">
+        <label><i class="fas fa-cube mr-1 text-accent"></i> เลือกวัสดุพลาสติก</label>
+        <select id="matSelect" onchange="onMatChange()">
+          <option value="">-- เลือก --</option>
+        </select>
+      </div>
+      <div class="flex gap-4 text-xs text-muted"><span id="matInfo" class="leading-relaxed"></span></div>
+    </div>
+  </div>
+
+  <!-- แท็บนำทาง -->
+  <nav class="tab-scroll mb-0" role="tablist">
+    <button class="tab-btn active" onclick="switchTab('clamping')" role="tab" aria-selected="true"><i class="fas fa-lock mr-1"></i>แรงปิดพิมพ์</button>
+    <button class="tab-btn" onclick="switchTab('screw')" role="tab"><i class="fas fa-gear mr-1"></i>สกรู & ระยะถอย</button>
+    <button class="tab-btn" onclick="switchTab('cooling')" role="tab"><i class="fas fa-snowflake mr-1"></i>เวลาหล่อเย็น</button>
+    <button class="tab-btn" onclick="switchTab('cycle')" role="tab"><i class="fas fa-rotate mr-1"></i>รอบเวลาฉีด</button>
+    <button class="tab-btn" onclick="switchTab('flow')" role="tab"><i class="fas fa-gauge-high mr-1"></i>อัตราไหล</button>
+    <button class="tab-btn" onclick="switchTab('cavity')" role="tab"><i class="fas fa-grip mr-1"></i>จำนวนโพรง</button>
+    <button class="tab-btn" onclick="switchTab('shrink')" role="tab"><i class="fas fa-compress mr-1"></i>การหดตัว</button>
+    <button class="tab-btn" onclick="switchTab('saved')" role="tab"><i class="fas fa-database mr-1"></i>บันทึกข้อมูล</button>
+  </nav>
+
+  <div class="bg-card border border-bdr border-t-0 rounded-b-xl p-5 md:p-8">
+
+    <!-- ====== 1. แรงปิดพิมพ์ (ปรับปรุง: รองรับหลายรูปทรง) ====== -->
+    <section id="tab-clamping" class="tab-panel active" role="tabpanel">
+      <div class="formula-box">
+        <i class="fas fa-square-root-variable text-accent mr-1"></i> สูตร:
+        <span class="sym">F</span> = <span class="sym">P</span> × <span class="sym">A</span> × <span class="sym">SF</span> &nbsp;—&nbsp;
+        สูตรเดียวกันทุกรูปทรง แต่ <span class="sym">A</span> (พื้นที่ฉายภาพ) คำนวณต่างกันตามรูปทรง<br>
+        <span class="sym">สี่เหลี่ยม</span>: A = L × W &nbsp;|&nbsp;
+        <span class="sym">วงกลม</span>: A = π(D/2)² &nbsp;|&nbsp;
+        <span class="sym">ทรงกระบอก</span>: A = D × H (มองจากด้านข้าง) &nbsp;|&nbsp;
+        <span class="sym">กรอกเอง</span>: ใส่ค่าพื้นที่ตรงๆ
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <!-- เลือกรูปทรง -->
+          <div>
+            <label class="block text-sm text-muted mb-3"><i class="fas fa-shapes mr-1 text-accent"></i> เลือกรูปทรงชิ้นงาน</label>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="shape-opt active" onclick="setShape('rect')" id="shape-rect">
+                <div class="shape-icon"><i class="fas fa-square"></i></div>
+                <div class="shape-text"><b>สี่เหลี่ยม</b>A = L × W</div>
+              </div>
+              <div class="shape-opt" onclick="setShape('circle')" id="shape-circle">
+                <div class="shape-icon"><i class="fas fa-circle"></i></div>
+                <div class="shape-text"><b>วงกลม</b>A = π(D/2)²</div>
+              </div>
+              <div class="shape-opt" onclick="setShape('cylinder')" id="shape-cylinder">
+                <div class="shape-icon"><i class="fas fa-database"></i></div>
+                <div class="shape-text"><b>ทรงกระบอก</b>A = D × H</div>
+              </div>
+              <div class="shape-opt" onclick="setShape('custom')" id="shape-custom">
+                <div class="shape-icon"><i class="fas fa-pen-ruler"></i></div>
+                <div class="shape-text"><b>กรอกเอง</b>พื้นที่ฉายตรง</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ภาพประกอบรูปทรง -->
+          <div class="shape-preview" id="shapePreview"></div>
+
+          <!-- ช่องกรอกข้อมูลตามรูปทรง -->
+          <!-- สี่เหลี่ยม -->
+          <div id="inp-rect">
+            <div class="inp-group">
+              <label>ขนาดชิ้นงาน (ยาว × กว้าง)</label>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="inp-wrap">
+                  <input type="number" id="cl-length" placeholder="ยาว" min="0" step="0.1">
+                  <span class="unit">mm</span>
+                </div>
+                <div class="inp-wrap">
+                  <input type="number" id="cl-width" placeholder="กว้าง" min="0" step="0.1">
+                  <span class="unit">mm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- วงกลม -->
+          <div id="inp-circle" class="hidden">
+            <div class="inp-group">
+              <label>เส้นผ่านศูนย์กลาง</label>
+              <div class="inp-wrap">
+                <input type="number" id="cl-diameter" placeholder="เช่น 120" min="0" step="0.1">
+                <span class="unit">mm</span>
+              </div>
+            </div>
+          </div>
+          <!-- ทรงกระบอก -->
+          <div id="inp-cylinder" class="hidden">
+            <div class="inp-group">
+              <label>เส้นผ่านศูนย์กลาง × ความสูง (มองจากด้านข้าง)</label>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="inp-wrap">
+                  <input type="number" id="cl-cyldia" placeholder="เส้นผ่านศูนย์กลาง" min="0" step="0.1">
+                  <span class="unit">mm</span>
+                </div>
+                <div class="inp-wrap">
+                  <input type="number" id="cl-cylh" placeholder="ความสูง" min="0" step="0.1">
+                  <span class="unit">mm</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-xs text-muted mt-2 px-3 py-2 rounded-lg" style="background:rgba(59,130,246,0.06);color:#93C5FD;border:1px solid rgba(59,130,246,0.15)">
+              <i class="fas fa-info-circle mr-1"></i>
+              สำหรับถัง/ขวด: แม่พิมพ์เปิดตั้งฉากกับแกนถัง พื้นที่ฉาย = D × H (รวมด้านล่างและด้านบน)
+            </div>
+          </div>
+          <!-- กรอกเอง -->
+          <div id="inp-custom" class="hidden">
+            <div class="inp-group">
+              <label>พื้นที่ฉายภาพรวม (จาก CAD หรือคำนวณเอง)</label>
+              <div class="inp-wrap">
+                <input type="number" id="cl-customarea" placeholder="เช่น 450" min="0" step="1">
+                <span class="unit">cm²</span>
+              </div>
+            </div>
+            <div class="text-xs text-muted mt-2 px-3 py-2 rounded-lg" style="background:rgba(59,130,246,0.06);color:#93C5FD;border:1px solid rgba(59,130,246,0.15)">
+              <i class="fas fa-info-circle mr-1"></i>
+              สำหรับรูปทรงซับซ้อน ใช้ CAD วัดพื้นที่ฉายภาพ (Projected Area) จากทิศทางเปิดพิมพ์
+            </div>
+          </div>
+
+          <!-- ช่องร่วม (ทุกรูปทรง) -->
+          <div class="inp-group">
+            <label>พื้นที่ฉายระบบรันเนอร์ (ถ้ามี)</label>
+            <div class="inp-wrap">
+              <input type="number" id="cl-runner" placeholder="0" min="0" step="1" value="0">
+              <span class="unit">mm²</span>
+            </div>
+          </div>
+          <div class="inp-group">
+            <label>ความดันในโพรง</label>
+            <div class="inp-wrap">
+              <input type="number" id="cl-pressure" placeholder="เลือกวัสดุหรือกรอกเอง" min="0" step="10">
+              <span class="unit">kg/cm²</span>
+            </div>
+          </div>
+          <div class="inp-group">
+            <label>ค่านิรภัย (Safety Factor)</label>
+            <div class="inp-wrap">
+              <input type="number" id="cl-sf" value="1.15" min="1" max="2" step="0.05">
+              <span class="unit">เท่า</span>
+            </div>
+          </div>
+          <div class="flex gap-3 pt-2">
+            <button class="btn-calc" onclick="calcClamping()"><i class="fas fa-calculator mr-2"></i>คำนวณ</button>
+            <button class="btn-save" onclick="saveResult('clamping')"><i class="fas fa-floppy-disk mr-1"></i>บันทึก</button>
+          </div>
+        </div>
+
+        <div id="cl-results" class="space-y-4">
+          <div class="res-card text-center text-muted py-12">
+            <i class="fas fa-arrow-left text-3xl mb-3 block opacity-30"></i>
+            เลือกรูปทรง กรอกข้อมูล แล้วกดปุ่มคำนวณ
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 2. สกรู & ระยะถอย ====== -->
+    <section id="tab-screw" class="tab-panel" role="tabpanel">
+      <div class="formula-box">
+        <i class="fas fa-square-root-variable text-accent mr-1"></i> สูตร:
+        <span class="sym">V</span> = W / ρ &nbsp;|&nbsp;
+        <span class="sym">S</span> = 4V / (πD²) &nbsp;|&nbsp;
+        <span class="sym">V_barrel</span> = (π/4) × D² × S_max &nbsp;|&nbsp;
+        S_max ≈ 3.5D &nbsp;|&nbsp; อัตราเติม: 25%–80%
+      </div>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <div class="inp-group">
+            <label>น้ำหนักช็อตรวม (ชิ้นงาน + รันเนอร์ + สปรู)</label>
+            <div class="inp-wrap"><input type="number" id="sc-shotwt" placeholder="น้ำหนักรวม" min="0" step="0.1"><span class="unit">g</span></div>
+          </div>
+          <div class="inp-group">
+            <label>ความหนาแน่นวัสดุ</label>
+            <div class="inp-wrap"><input type="number" id="sc-density" placeholder="เลือกวัสดุหรือกรอก" min="0" step="0.01"><span class="unit">g/cm³</span></div>
+          </div>
+          <div class="inp-group">
+            <label>เส้นผ่านศูนย์กลางสกรู</label>
+            <div class="inp-wrap"><input type="number" id="sc-diameter" placeholder="เช่น 30, 36, 40, 45, 50" min="0" step="1"><span class="unit">mm</span></div>
+          </div>
+          <div class="flex gap-3 pt-2">
+            <button class="btn-calc" onclick="calcScrew()"><i class="fas fa-calculator mr-2"></i>คำนวณ</button>
+            <button class="btn-save" onclick="saveResult('screw')"><i class="fas fa-floppy-disk mr-1"></i>บันทึก</button>
+          </div>
+        </div>
+        <div id="sc-results" class="space-y-4">
+          <div class="res-card text-center text-muted py-12"><i class="fas fa-arrow-left text-3xl mb-3 block opacity-30"></i>กรอกข้อมูลแล้วกดปุ่มคำนวณ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 3. เวลาหล่อเย็น ====== -->
+    <section id="tab-cooling" class="tab-panel" role="tabpanel">
+      <div class="formula-box">
+        <i class="fas fa-square-root-variable text-accent mr-1"></i> สูตร (แผ่นเรียบ):
+        <span class="sym">t</span> = (s² / π²α) × ln(1.33 × (T<sub>m</sub> − T<sub>w</sub>) / (T<sub>e</sub> − T<sub>w</sub>))
+      </div>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <div class="inp-group">
+            <label>ความหนาผนังสูงสุด</label>
+            <div class="inp-wrap"><input type="number" id="co-thick" placeholder="ความหนามากที่สุด" min="0" step="0.1"><span class="unit">mm</span></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="inp-group"><label>อุณหภูมิหลอม</label><div class="inp-wrap"><input type="number" id="co-tmelt" min="0" step="1"><span class="unit">°C</span></div></div>
+            <div class="inp-group"><label>อุณหภูมิพิมพ์</label><div class="inp-wrap"><input type="number" id="co-tmold" min="0" step="1"><span class="unit">°C</span></div></div>
+            <div class="inp-group"><label>อุณหภูมิดันออก</label><div class="inp-wrap"><input type="number" id="co-teject" min="0" step="1"><span class="unit">°C</span></div></div>
+          </div>
+          <div class="inp-group">
+            <label>ค่าการแพร่ความร้อน (Thermal Diffusivity)</label>
+            <div class="inp-wrap"><input type="number" id="co-alpha" placeholder="เลือกวัสดุหรือกรอก" min="0" step="0.0001"><span class="unit">cm²/s</span></div>
+          </div>
+          <div class="flex gap-3 pt-2">
+            <button class="btn-calc" onclick="calcCooling()"><i class="fas fa-calculator mr-2"></i>คำนวณ</button>
+            <button class="btn-save" onclick="saveResult('cooling')"><i class="fas fa-floppy-disk mr-1"></i>บันทึก</button>
+          </div>
+        </div>
+        <div id="co-results" class="space-y-4">
+          <div class="res-card text-center text-muted py-12"><i class="fas fa-arrow-left text-3xl mb-3 block opacity-30"></i>กรอกข้อมูลแล้วกดปุ่มคำนวณ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 4. รอบเวลาฉีด ====== -->
+    <section id="tab-cycle" class="tab-panel" role="tabpanel">
+      <div class="formula-box">
+        <i class="fas fa-square-root-variable text-accent mr-1"></i>
+        <span class="sym">T<sub>cycle</sub></span> = t<sub>ฉีด</sub> + t<sub>ย้ำ</sub> + t<sub>หล่อย็น</sub> + t<sub>เปิดพิมพ์</sub> + t<sub>ดันส่วน</sub> + t<sub>ปิดพิมพ์</sub>
+      </div>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <div class="inp-group">
+            <label>ความหนาผนังสูงสุด (คำนวณเวลาหล่อเย็นอัตโนมัติ)</label>
+            <div class="inp-wrap"><input type="number" id="cy-thick" placeholder="mm" min="0" step="0.1"><span class="unit">mm</span></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="inp-group"><label>เวลาฉีด</label><div class="inp-wrap"><input type="number" id="cy-inject" value="1.0" min="0" step="0.1"><span class="unit">วินาที</span></div></div>
+            <div class="inp-group"><label>เวลาย้ำ</label><div class="inp-wrap"><input type="number" id="cy-hold" value="3.0" min="0" step="0.1"><span class="unit">วินาที</span></div></div>
+          </div>
+          <div class="inp-group">
+            <label>เวลาหล่อเย็น</label>
+            <div class="inp-wrap"><input type="number" id="cy-cool" value="10" min="0" step="0.1"><span class="unit">วินาที</span></div>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="inp-group"><label>เปิดพิมพ์</label><div class="inp-wrap"><input type="number" id="cy-open" value="2.0" min="0" step="0.1"><span class="unit">วิ</span></div></div>
+            <div class="inp-group"><label>ดันชิ้นงาน</label><div class="inp-wrap"><input type="number" id="cy-eject" value="1.5" min="0" step="0.1"><span class="unit">วิ</span></div></div>
+            <div class="inp-group"><label>ปิดพิมพ์</label><div class="inp-wrap"><input type="number" id="cy-close" value="2.0" min="0" step="0.1"><span class="unit">วิ</span></div></div>
+          </div>
+          <div class="inp-group">
+            <label>จำนวนโพรง</label>
+            <div class="inp-wrap"><input type="number" id="cy-cav" value="1" min="1" step="1"><span class="unit">โพรง</span></div>
+          </div>
+          <div class="flex gap-3 pt-2">
+            <button class="btn-calc" onclick="calcCycle()"><i class="fas fa-calculator mr-2"></i>คำนวณ</button>
+            <button class="btn-save" onclick="saveResult('cycle')"><i class="fas fa-floppy-disk mr-1"></i>บันทึก</button>
+          </div>
+        </div>
+        <div id="cy-results" class="space-y-4">
+          <div class="res-card text-center text-muted py-12"><i class="fas fa-arrow-left text-3xl mb-3 block opacity-30"></i>กรอกข้อมูลแล้วกดปุ่มคำนวณ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 5. อัตราการไหล ====== -->
+    <section id="tab-flow" class="tab-panel" role="tabpanel">
+      <div class="formula-box">
+        <i class="fas fa-square-root-variable text-accent mr-1"></i>
+        <span class="sym">Q</span> = (π/4) × D² × V &nbsp;|&nbsp; เวลาฉีด = V<sub>shot</sub> / Q
+      </div>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <div class="inp-group"><label>เส้นผ่านศูนย์กลางสกรู</label><div class="inp-wrap"><input type="number" id="fl-dia" placeholder="เช่น 36" min="0" step="1"><span class="unit">mm</span></div></div>
+          <div class="inp-group"><label>ความเร็วสกรู</label><div class="inp-wrap"><input type="number" id="fl-speed" placeholder="เช่น 80" min="0" step="1"><span class="unit">mm/s</span></div></div>
+          <div class="inp-group"><label>ปริมาตรช็อต (ถ้าต้องการคำนวณเวลาฉีด)</label><div class="inp-wrap"><input type="number" id="fl-vol" placeholder="ไม่กรอกก็ได้" min="0" step="0.1"><span class="unit">cm³</span></div></div>
+          <div class="flex gap-3 pt-2">
+            <button class="btn-calc" onclick="calcFlow()"><i class="fas fa-calculator mr-2"></i>คำนวณ</button>
+            <button class="btn-save" onclick="saveResult('flow')"><i class="fas fa-floppy-disk mr-1"></i>บันทึก</button>
+          </div>
+        </div>
+        <div id="fl-results" class="space-y-4">
+          <div class="res-card text-center text-muted py-12"><i class="fas fa-arrow-left text-3xl mb-3 block opacity-30"></i>กรอกข้อมูลแล้วกดปุ่มคำนวณ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 6. จำนวนโพรง ====== -->
+    <section id="tab-cavity" class="tab-panel" role="tabpanel">
+      <div class="formula-box">
+        <i class="fas fa-square-root-variable text-accent mr-1"></i>
+        <span class="sym">n₁</span> = (F × 1000 × 0.8) / (P × A) &nbsp;|&nbsp;
+        <span class="sym">n₂</span> = (V<sub>max</sub> × 0.8) / V<sub>part</sub> &nbsp;|&nbsp;
+        n = min(n₁, n₂)
+      </div>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="inp-group"><label>แรงปิดเครื่องจักร</label><div class="inp-wrap"><input type="number" id="ca-fmachine" placeholder="เช่น 150" min="0" step="1"><span class="unit">ตัน</span></div></div>
+            <div class="inp-group"><label>ปริมาตรฉีดสูงสุด</label><div class="inp-wrap"><input type="number" id="ca-vmax" placeholder="เช่น 200" min="0" step="1"><span class="unit">cm³</span></div></div>
+          </div>
+          <div class="inp-group"><label>พื้นที่ฉายภาพชิ้นงานเดี่ยว (รวมรันเนอร์)</label><div class="inp-wrap"><input type="number" id="ca-apart" placeholder="cm²" min="0" step="1"><span class="unit">cm²</span></div></div>
+          <div class="inp-group"><label>ปริมาตรชิ้นงานเดี่ยว (รวมรันเนอร์)</label><div class="inp-wrap"><input type="number" id="ca-vpart" placeholder="cm³" min="0" step="0.1"><span class="unit">cm³</span></div></div>
+          <div class="inp-group"><label>ความดันในโพรง</label><div class="inp-wrap"><input type="number" id="ca-pressure" placeholder="เลือกวัสดุหรือกรอก" min="0" step="10"><span class="unit">kg/cm²</span></div></div>
+          <div class="flex gap-3 pt-2">
+            <button class="btn-calc" onclick="calcCavity()"><i class="fas fa-calculator mr-2"></i>คำนวณ</button>
+            <button class="btn-save" onclick="saveResult('cavity')"><i class="fas fa-floppy-disk mr-1"></i>บันทึก</button>
+          </div>
+        </div>
+        <div id="ca-results" class="space-y-4">
+          <div class="res-card text-center text-muted py-12"><i class="fas fa-arrow-left text-3xl mb-3 block opacity-30"></i>กรอกข้อมูลแล้วกดปุ่มคำนวณ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 7. การหดตัว ====== -->
+    <section id="tab-shrink" class="tab-panel" role="tabpanel">
+      <div class="formula-box">
+        <i class="fas fa-square-root-variable text-accent mr-1"></i>
+        แม่พิมพ์ = ชิ้นงาน × (1 + <span class="sym">S</span>) &nbsp;|&nbsp;
+        ชิ้นงาน = แม่พิมพ์ / (1 + <span class="sym">S</span>)
+      </div>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="space-y-4">
+          <div class="inp-group">
+            <label>โหมดคำนวณ</label>
+            <select id="sh-mode" onchange="toggleShrinkMode()">
+              <option value="mold">คำนวณขนาดแม่พิมพ์ (จากขนาดชิ้นงาน)</option>
+              <option value="part">คำนวณขนาดชิ้นงาน (จากขนาดแม่พิมพ์)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="inp-group"><label id="sh-lbl-x">ขนาด X</label><div class="inp-wrap"><input type="number" id="sh-x" min="0" step="0.01"><span class="unit">mm</span></div></div>
+            <div class="inp-group"><label id="sh-lbl-y">ขนาด Y</label><div class="inp-wrap"><input type="number" id="sh-y" min="0" step="0.01"><span class="unit">mm</span></div></div>
+            <div class="inp-group"><label id="sh-lbl-z">ขนาด Z</label><div class="inp-wrap"><input type="number" id="sh-z" min="0" step="0.01"><span class="unit">mm</span></div></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="inp-group"><label>อัตราหดตัวทิศทางไหล (Flow)</label><div class="inp-wrap"><input type="number" id="sh-flow" placeholder="เช่น 0.005" min="0" step="0.0001"><span class="unit">ค่า</span></div></div>
+            <div class="inp-group"><label>อัตราหดตัวขวางทิศ (Trans.)</label><div class="inp-wrap"><input type="number" id="sh-trans" placeholder="เช่น 0.005" min="0" step="0.0001"><span class="unit">ค่า</span></div></div>
+          </div>
+          <p class="text-xs text-muted">* X,Y = ขวางทิศทางไหล | Z = ทิศทางไหล (แกนฉีด)</p>
+          <div class="flex gap-3 pt-2">
+            <button class="btn-calc" onclick="calcShrink()"><i class="fas fa-calculator mr-2"></i>คำนวณ</button>
+            <button class="btn-save" onclick="saveResult('shrink')"><i class="fas fa-floppy-disk mr-1"></i>บันทึก</button>
+          </div>
+        </div>
+        <div id="sh-results" class="space-y-4">
+          <div class="res-card text-center text-muted py-12"><i class="fas fa-arrow-left text-3xl mb-3 block opacity-30"></i>กรอกข้อมูลแล้วกดปุ่มคำนวณ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== 8. บันทึกข้อมูล ====== -->
+    <section id="tab-saved" class="tab-panel" role="tabpanel">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h3 class="text-lg font-semibold text-white">ข้อมูลที่บันทึกไว้</h3>
+          <p class="text-xs text-muted">จัดเก็บใน Local Storage ของเบราว์เซอร์</p>
+        </div>
+        <div class="flex gap-2">
+          <div class="relative">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-muted text-xs"></i>
+            <input type="text" id="savedSearch" oninput="renderSaved()" placeholder="ค้นหา..." class="part-name-input text-xs !py-2 !pl-8 !pr-3" style="width:180px;">
+          </div>
+          <button class="btn-save text-xs" onclick="exportData()"><i class="fas fa-download mr-1"></i>ส่งออก</button>
+          <button class="btn-del" onclick="clearAllSaved()"><i class="fas fa-trash mr-1"></i>ล้าง</button>
+        </div>
+      </div>
+      <div id="saved-list" class="space-y-3">
+        <div class="text-center text-muted py-12"><i class="fas fa-inbox text-3xl mb-3 block opacity-30"></i>ยังไม่มีข้อมูลที่บันทึก</div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="text-center text-xs text-muted mt-8 pb-6 opacity-60">
+    Injection Calc Pro — สร้างสำหรับวิศวกรขึ้นรูปพลาสติก &nbsp;|&nbsp; Local Storage
+  </footer>
+</div>
+
+<script>
+// ============================================================
+// ฐานข้อมูลวัสดุ
+// ============================================================
+const MAT = {
+  'ABS':    { name:'ABS',               density:1.05, melt:220, mold:50,  eject:90,  alpha:0.0011, pressure:600, shrinkF:0.005, shrinkT:0.005, color:'#E04040' },
+  'PP':     { name:'PP (Polypropylene)', density:0.90, melt:230, mold:40,  eject:80,  alpha:0.0009, pressure:500, shrinkF:0.018, shrinkT:0.015, color:'#40B060' },
+  'HDPE':   { name:'HDPE',              density:0.95, melt:240, mold:40,  eject:80,  alpha:0.0012, pressure:500, shrinkF:0.022, shrinkT:0.020, color:'#3080D0' },
+  'LDPE':   { name:'LDPE',              density:0.92, melt:210, mold:30,  eject:70,  alpha:0.0012, pressure:400, shrinkF:0.022, shrinkT:0.018, color:'#50A0E0' },
+  'GPPS':   { name:'GPPS',              density:1.05, melt:210, mold:50,  eject:85,  alpha:0.0010, pressure:500, shrinkF:0.005, shrinkT:0.005, color:'#F0C040' },
+  'HIPS':   { name:'HIPS',              density:1.04, melt:210, mold:50,  eject:85,  alpha:0.0010, pressure:500, shrinkF:0.005, shrinkT:0.005, color:'#E0A030' },
+  'PC':     { name:'PC (Polycarbonate)', density:1.20, melt:300, mold:80,  eject:130, alpha:0.0012, pressure:850, shrinkF:0.006, shrinkT:0.007, color:'#A060D0' },
+  'POM':    { name:'POM (Acetal)',       density:1.42, melt:200, mold:70,  eject:110, alpha:0.0011, pressure:750, shrinkF:0.020, shrinkT:0.018, color:'#D0D0D0' },
+  'PMMA':   { name:'PMMA (Acrylic)',     density:1.18, melt:240, mold:60,  eject:90,  alpha:0.0010, pressure:650, shrinkF:0.005, shrinkT:0.005, color:'#80D0F0' },
+  'PA6':    { name:'Nylon 6',           density:1.13, melt:250, mold:70,  eject:130, alpha:0.0012, pressure:750, shrinkF:0.012, shrinkT:0.010, color:'#D0A060' },
+  'PA66':   { name:'Nylon 66',          density:1.14, melt:280, mold:70,  eject:140, alpha:0.0011, pressure:750, shrinkF:0.012, shrinkT:0.010, color:'#C09050' },
+  'PBT':    { name:'PBT',               density:1.30, melt:250, mold:60,  eject:120, alpha:0.0011, pressure:600, shrinkF:0.018, shrinkT:0.015, color:'#70C0A0' },
+  'PET':    { name:'PET',               density:1.38, melt:270, mold:70,  eject:130, alpha:0.0010, pressure:750, shrinkF:0.018, shrinkT:0.015, color:'#60B0D0' },
+  'TPU':    { name:'TPU',               density:1.12, melt:210, mold:30,  eject:60,  alpha:0.0010, pressure:550, shrinkF:0.012, shrinkT:0.010, color:'#E080B0' },
+  'SAN':    { name:'SAN',               density:1.08, melt:240, mold:60,  eject:95,  alpha:0.0010, pressure:600, shrinkF:0.005, shrinkT:0.005, color:'#C0C0E0' },
+  'PPS':    { name:'PPS',               density:1.35, melt:320, mold:130, eject:200, alpha:0.0010, pressure:800, shrinkF:0.008, shrinkT:0.007, color:'#8B6914' },
+};
+
+const TAB_LABELS = {
+  clamping:'แรงปิดพิมพ์', screw:'สกรู & ระยะถอย', cooling:'เวลาหล่อเย็น',
+  cycle:'รอบเวลาฉีด', flow:'อัตราไหล', cavity:'จำนวนโพรง', shrink:'การหดตัว'
+};
+const TAB_ICONS = {
+  clamping:'lock', screw:'gear', cooling:'snowflake', cycle:'rotate',
+  flow:'gauge-high', cavity:'grip', shrink:'compress'
+};
+
+// ============================================================
+// Helpers
+// ============================================================
+const $ = id => document.getElementById(id); // ดึงค่าจาก input และแปลงเป็นตัวเลข
+const val = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; }; // ฟังก์ชันจัดรูปแบบตัวเลขเป็นสตริงพร้อมหน่วยและทศนิยม
+const fmt = (n, d=2) => n.toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d }); // ฟังก์ชันสร้าง element แสดงผลลัพธ์
+const PI = Math.PI, LN = Math.log; // ตัวแปรเก็บรูปทรงที่เลือก
+
+let currentShape = 'rect';
+
+// ============================================================
+// เริ่มต้น
+// ============================================================
+(function init() { // เติมตัวเลือกวัสดุใน dropdown
+  const sel = $('matSelect'); // รับ element ของ dropdown
+  Object.keys(MAT).forEach(k => { // สร้าง option สำหรับแต่ละวัสดุ
+    const o = document.createElement('option'); // กำหนดค่าและข้อความแสดงผล
+    o.value = k; o.textContent = MAT[k].name; sel.appendChild(o);// เมื่อเลือกวัสดุ ให้เติมข้อมูลที่เกี่ยวข้องในช่อง input
+  });
+  setShape('rect');// ตั้งค่ารูปทรงเริ่มต้นและวาดภาพประกอบ
+  renderSaved();// แสดงข้อมูลที่บันทึกไว้ใน Local Storage
+})();
+
+// ============================================================
+// เลือกรูปทรง — สลับช่อง input และภาพประกอบ
+// ============================================================
+function setShape(shape) { // อัปเดตตัวแปรรูปทรงที่เลือก
+  currentShape = shape;// อัปเดตข้อความคำอธิบายและหน่วยวัดตามรูปทรง
+  // ไฮไลท์ปุ่ม
+  ['rect','circle','cylinder','custom'].forEach(s => { // สลับคลาส active กับปุ่มที่เลือก
+    $('shape-' + s).classList.toggle('active', s === shape); // อัปเดตคำอธิบายและหน่วยวัด
+  });
+  // ซ่อน/แสดงช่อง input
+  ['rect','circle','cylinder','custom'].forEach(s => { // สลับคลาส hidden กับกลุ่ม input ที่เกี่ยวข้อง
+    $('inp-' + s).classList.toggle('hidden', s !== shape);// รีเซ็ตค่า input เมื่อเปลี่ยนรูปทรง
+  });
+  // วาดภาพประกอบ
+  drawShapePreview(shape);// วาดภาพประกอบตามรูปทรงที่เลือก
+}
+
+function drawShapePreview(shape) { // กำหนดสีและสไตล์สำหรับภาพประกอบ
+  const box = $('shapePreview'); // สีหลัก, สีรอง, สีมิติ, สีเส้น, สีเติม 
+  const ac = '#F59E0B', ac2 = '#D97706', dim = '#9CA3AF', line = '#3B4252', fill = 'rgba(245,158,11,0.06)'; // วาดภาพประกอบตามรูปทรงที่เลือก
+
+  if (shape === 'rect') { // วาดภาพสี่เหลี่ยมพร้อมมิติ L และ W
+    box.innerHTML = `
+    <svg viewBox="0 0 240 90" width="240" height="90"> // ขอบเขตและเส้นกริด
+      <!-- พื้นที่ฉาย -->
+      <rect x="30" y="10" width="140" height="70" rx="3" fill="${fill}" stroke="${ac}" stroke-width="2"/> // เส้นกริดด้านใน
+      <!-- มิติ -->
+      <line x1="30" y1="90" x2="170" y2="90" stroke="${dim}" stroke-width="1" marker-start="url(#arrL)" marker-end="url(#arrR)"/>
+      <text x="100" y="88" text-anchor="middle" fill="${ac}" font-size="11" font-family="Kanit">L</text>
+      <line x1="180" y1="10" x2="180" y2="80" stroke="${dim}" stroke-width="1" marker-start="url(#arrU)" marker-end="url(#arrD)"/>
+      <text x="195" y="50" text-anchor="start" fill="${ac}" font-size="11" font-family="Kanit">W</text>
+      <!-- ลูกศร -->
+      <defs>
+        <marker id="arrL" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="auto"><path d="M6,0 L0,3 L6,6" fill="none" stroke="${dim}" stroke-width="1"/></marker>
+        <marker id="arrR" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="${dim}" stroke-width="1"/></marker>
+        <marker id="arrU" markerWidth="6" markerHeight="6" refX="3" refY="0" orient="auto"><path d="M0,6 L3,0 L6,6" fill="none" stroke="${dim}" stroke-width="1"/></marker>
+        <marker id="arrD" markerWidth="6" markerHeight="6" refX="3" refY="6" orient="auto"><path d="M0,0 L3,6 L6,0" fill="none" stroke="${dim}" stroke-width="1"/></marker>
+      </defs>
+      <text x="100" y="50" text-anchor="middle" fill="#E5E7EB" font-size="12" font-family="Kanit">A = L × W</text>
+    </svg>`;
+  } else if (shape === 'circle') {// วาดภาพวงกลมพร้อมมิติ D
+    box.innerHTML = `
+    <svg viewBox="0 0 240 90" width="240" height="90">
+      <circle cx="120" cy="45" r="35" fill="${fill}" stroke="${ac}" stroke-width="2"/>
+      <line x1="120" y1="45" x2="155" y2="45" stroke="${ac2}" stroke-width="1.5" stroke-dasharray="3,2"/>
+      <text x="137" y="40" text-anchor="middle" fill="${ac}" font-size="11" font-family="Kanit">D</text>
+      <circle cx="120" cy="45" r="2" fill="${ac}"/>
+      <text x="120" y="90" text-anchor="middle" fill="#E5E7EB" font-size="12" font-family="Kanit">A = π × (D/2)²</text>
+    </svg>`;
+  } else if (shape === 'cylinder') { // วาดภาพกระบอกพร้อมมิติ D และ H
+    box.innerHTML = `
+    <svg viewBox="0 0 240 100" width="240" height="100">
+      <!-- ภาพด้านข้างของถัง -->
+      <ellipse cx="60" cy="20" rx="30" ry="8" fill="none" stroke="${line}" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="30" y1="20" x2="30" y2="70" stroke="${ac}" stroke-width="2"/>
+      <line x1="90" y1="20" x2="90" y2="70" stroke="${ac}" stroke-width="2"/>
+      <ellipse cx="60" cy="70" rx="30" ry="8" fill="${fill}" stroke="${ac}" stroke-width="2"/>
+      <ellipse cx="60" cy="20" rx="30" ry="8" fill="${fill}" stroke="${ac}" stroke-width="2"/>
+      <!-- มิติ D -->
+      <line x1="30" y1="78" x2="90" y2="78" stroke="${dim}" stroke-width="1"/>
+      <text x="60" y="76" text-anchor="middle" fill="${ac}" font-size="11" font-family="Kanit">D</text>
+      <!-- มิติ H -->
+      <line x1="100" y1="20" x2="100" y2="70" stroke="${dim}" stroke-width="1"/>
+      <text x="112" y="48" text-anchor="start" fill="${ac}" font-size="11" font-family="Kanit">H</text>
+      <!-- ลูกศรแสดงทิศทางเปิดพิมพ์ -->
+      <line x1="140" y1="45" x2="165" y2="45" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#arrBlue)"/>
+      <text x="152" y="38" text-anchor="middle" fill="#60A5FA" font-size="9" font-family="Kanit">เปิดพิมพ์</text>
+      <defs>
+        <marker id="arrBlue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="none" stroke="#3B82F6" stroke-width="1.5"/></marker>
+      </defs>
+      <!-- พื้นที่ฉาย -->
+      <rect x="175" y="15" width="55" height="60" rx="3" fill="${fill}" stroke="${ac}" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="202" y="50" text-anchor="middle" fill="#E5E7EB" font-size="10" font-family="Kanit">A = D × H</text>
+      <text x="202" y="88" text-anchor="middle" fill="${dim}" font-size="9" font-family="Kanit">มองจากด้านข้าง</text>
+    </svg>`;
+  } else { // วาดภาพรูปทรงซับซ้อนพร้อมคำอธิบาย
+    box.innerHTML = `
+    <svg viewBox="0 0 240 90" width="240" height="90">
+      <path d="M40,25 Q60,10 120,15 Q180,10 200,25 Q190,65 120,70 Q50,65 40,25 Z" fill="${fill}" stroke="${ac}" stroke-width="2"/>
+      <text x="120" y="50" text-anchor="middle" fill="#E5E7EB" font-size="12" font-family="Kanit">รูปทรงซับซ้อน</text>
+      <text x="120" y="68" text-anchor="middle" fill="${dim}" font-size="10" font-family="Kanit">ใช้ค่าพื้นที่จาก CAD</text>
+    </svg>`;
+  }
+}
+
+// ============================================================
+// เลือกวัสดุ
+// ============================================================
+function onMatChange() { 
+  const k = $('matSelect').value; // ดึงข้อมูลวัสดุที่เลือกมาแสดงในส่วนข้อมูลและกรอกค่าเริ่มต้นในช่อง input
+  const info = $('matInfo'); // ถ้าไม่มีวัสดุหรือข้อมูลไม่ครบ ให้ล้างข้อมูลและออกจากฟังก์ชัน
+  if (!k || !MAT[k]) { info.innerHTML = ''; return; } // ดึงข้อมูลวัสดุจากฐานข้อมูลและแสดงในส่วนข้อมูล พร้อมกรอกค่าเริ่มต้นในช่อง input
+  const m = MAT[k]; // แสดงข้อมูลวัสดุในส่วนข้อมูล
+  info.innerHTML = ` // แสดงข้อมูลวัสดุที่เลือก
+    <span class="inline-block w-3 h-3 rounded-full mr-1" style="background:${m.color}"></span>
+    ความหนาแน่น <b class="text-accent-l">${m.density}</b> g/cm³ &nbsp;|&nbsp;
+    หลอม <b class="text-accent-l">${m.melt}°C</b> &nbsp;|&nbsp;
+    พิมพ์ <b class="text-accent-l">${m.mold}°C</b> &nbsp;|&nbsp;
+    ดันออก <b class="text-accent-l">${m.eject}°C</b> &nbsp;|&nbsp;
+    ดันโพรง <b class="text-accent-l">${m.pressure}</b> kg/cm²
+  `;
+  $('cl-pressure').value = m.pressure; // กรอกความดันในโพรงตามวัสดุที่เลือก
+  $('sc-density').value = m.density;
+  $('co-tmelt').value = m.melt;
+  $('co-tmold').value = m.mold;
+  $('co-teject').value = m.eject;
+  $('co-alpha').value = m.alpha;
+  $('ca-pressure').value = m.pressure;
+  $('sh-flow').value = m.shrinkF;
+  $('sh-trans').value = m.shrinkT;
+}
+
+// ============================================================
+// สลับแท็บ
+// ============================================================
+function switchTab(id) { // สลับแท็บและรีเฟรชข้อมูลที่แสดงในแท็บบันทึก
+  const tabs = ['clamping','screw','cooling','cycle','flow','cavity','shrink','saved']; // สลับคลาส active กับปุ่มแท็บที่เลือก และอัปเดต aria-selected สำหรับการเข้าถึง
+  document.querySelectorAll('.tab-btn').forEach((b,i) => { // สลับคลาส active กับปุ่มแท็บที่เลือก และอัปเดต aria-selected สำหรับการเข้าถึง
+    b.classList.toggle('active', tabs[i] === id);// แสดงแผงที่ตรงกับแท็บที่เลือก และซ่อนแผงอื่นๆ
+    b.setAttribute('aria-selected', tabs[i] === id);// แสดงแผงที่ตรงกับแท็บที่เลือก และซ่อนแผงอื่นๆ
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));// แสดงแผงที่ตรงกับแท็บที่เลือก และซ่อนแผงอื่นๆ
+  $('tab-' + id).classList.add('active');// ถ้าเป็นแท็บบันทึก ให้รีเฟรชข้อมูลที่แสดง
+  if (id === 'saved') renderSaved();// สลับแท็บและรีเฟรชข้อมูลที่แสดงในแท็บบันทึก
+}
+
+// ============================================================
+// Result helpers
+// ============================================================
+function resCard(icon, label, value, unit, extra='') { // ฟังก์ชันสร้าง element แสดงผลลัพธ์
+  return `<div class="res-card"> 
+    <div class="flex items-center gap-2 mb-2"><i class="fas fa-${icon} text-accent text-sm"></i><span class="res-label mb-0">${label}</span></div>
+    <div class="res-val">${value}</div><div class="res-unit">${unit}</div>${extra}
+  </div>`;
+}
+function barHTML(pct, cls='') {
+  const c = pct > 80 ? 'warn' : pct < 25 ? 'warn' : 'ok';
+  return `<div class="bar-track"><div class="bar-fill ${cls||c}" style="width:${Math.min(100,Math.max(0,pct))}%"></div></div><div class="text-xs text-muted mt-1">${fmt(pct,1)}%</div>`;
+}
+
+// ============================================================
+// 1. คำนวณแรงปิดพิมพ์ (รองรับ 4 รูปทรง)
+// ============================================================
+function calcClamping() { // ดึงค่าความดัน, ปัจจัยความปลอดภัย, และพื้นที่รันเนอร์จากช่อง input
+  const P = val('cl-pressure'), SF = val('cl-sf');
+  const R = val('cl-runner');
+  if (!P) { toast('กรุณากรอกความดันในโพรง','err'); return; }
+
+  let A_part = 0; // cm²
+  let shapeLabel = '';
+  let shapeDetail = '';
+
+  if (currentShape === 'rect') {
+    const L = val('cl-length'), W = val('cl-width');
+    if (!L || !W) { toast('กรุณากรอกขนาดยาวและกว้าง','err'); return; }
+    A_part = (L * W) / 100; // mm² → cm²
+    shapeLabel = 'สี่เหลี่ยม';
+    shapeDetail = `${L} × ${W} mm`;
+  } else if (currentShape === 'circle') {
+    const D = val('cl-diameter');
+    if (!D) { toast('กรุณากรอกเส้นผ่านศูนย์กลาง','err'); return; }
+    A_part = PI * (D / 20) * (D / 20); // D mm → D/2 cm → (D/20)² ... wait
+    // D in mm, radius in cm = D/(2*10) = D/20
+    A_part = PI * Math.pow(D / 20, 2);
+    shapeLabel = 'วงกลม';
+    shapeDetail = `D = ${D} mm`;
+  } else if (currentShape === 'cylinder') {
+    const D = val('cl-cyldia'), H = val('cl-cylh');
+    if (!D || !H) { toast('กรุณากรอกเส้นผ่านศูนย์กลางและความสูง','err'); return; }
+    // พื้นที่ฉายจากด้านข้าง = D × H (เปลี่ยนเป็น cm)
+    A_part = (D / 10) * (H / 10);
+    shapeLabel = 'ทรงกระบอก';
+    shapeDetail = `D = ${D} mm, H = ${H} mm`;
+  } else {
+    A_part = val('cl-customarea'); // กรอกเป็น cm² ตรงๆ
+    if (!A_part) { toast('กรุณากรอกพื้นที่ฉายภาพ','err'); return; }
+    shapeLabel = 'กรอกเอง';
+    shapeDetail = `${A_part} cm²`;
+  }
+
+  const A_runner = R / 100; // mm² → cm²
+  const A_total = A_part + A_runner;
+  const F_kg = P * A_total * SF;
+  const F_ton = F_kg / 1000;
+
+  const stdMachines = [30,50,80,100,120,150,200,260,350,450,600,800,1000,1300,1600,2000];
+  let recMachine = stdMachines.find(m => m >= F_ton) || stdMachines[stdMachines.length-1];
+
+  $('cl-results').innerHTML = `
+    <div class="res-card" style="border-left:3px solid #F59E0B">
+      <div class="flex items-center gap-2 mb-1">
+        <i class="fas fa-shapes text-accent text-sm"></i>
+        <span class="text-white font-semibold text-sm">รูปทรง: ${shapeLabel}</span>
+      </div>
+      <div class="text-xs text-muted">${shapeDetail}</div>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      ${resCard('ruler-combined','พื้นที่ฉายชิ้นงาน', fmt(A_part,1), 'cm²')}
+      ${resCard('expand','พื้นที่ฉายรวม', fmt(A_total,1), 'cm²')}
+    </div>
+    ${resCard('lock','แรงปิดที่ต้องการ', fmt(F_ton,1), 'ตัน',
+      `<div class="text-xs text-muted mt-2">= ${fmt(F_kg,0)} kg (P=${P} kg/cm², SF=${SF})</div>`)}
+    ${resCard('bullseye','เครื่องจักรที่แนะนำ', fmt(recMachine,0), 'ตัน',
+      `<div class="text-xs text-muted mt-2">เลือกขนาดที่ใหญ่กว่าหรือเท่ากับแรงที่ต้องการ</div>`)}
+    ${A_runner > 0 ? `<div class="text-xs text-muted text-center">รวมพื้นที่รันเนอร์ ${fmt(A_runner,1)} cm²</div>` : ''}
+  `;
+  window._lastResult = { type:'clamping', inputs:{shape:shapeLabel, shapeDetail, P, SF, A_total:fmt(A_total,1)}, results:{A_total:fmt(A_total,1), F_ton:fmt(F_ton,1), recMachine} };
+}
+
+// ============================================================
+// 2. สกรู & ระยะถอย
+// ============================================================
+function calcScrew() {
+  const W = val('sc-shotwt'), rho = val('sc-density'), D = val('sc-diameter');
+  if (!W || !rho || !D) { toast('กรุณากรอกข้อมูลให้ครบ','err'); return; }
+  const V = W / rho;
+  const D_cm = D / 10;
+  const S = (4 * V) / (PI * D_cm * D_cm);
+  const S_mm = S * 10;
+  const S_max = 3.5 * D;
+  const V_barrel = (PI / 4) * D_cm * D_cm * (S_max / 10);
+  const fillRatio = (V / V_barrel) * 100;
+  const isOK = fillRatio >= 25 && fillRatio <= 80;
+  let suggest = '';
+  if (!isOK) {
+    const ss = [20,25,30,36,40,45,50,60,70,80];
+    let rec = ss.find(d => { const dc=d/10, vb=(PI/4)*dc*dc*(3.5*d/10); return (V/vb)*100>=25 && (V/vb)*100<=80; });
+    if (rec) suggest = `<div class="text-xs mt-2 px-3 py-2 rounded-lg" style="background:rgba(239,68,68,0.1);color:#FCA5A5;">
+      <i class="fas fa-triangle-exclamation mr-1"></i> อัตระเติม ${fmt(fillRatio,1)}% ไม่อยู่ในช่วง 25–80% — แนะนำสกรู <b>${rec} mm</b></div>`;
+  }
+  $('sc-results').innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      ${resCard('cube','ปริมาตรช็อต', fmt(V,2), 'cm³')}
+      ${resCard('arrows-left-right','ระยะถอยสกรู', fmt(S_mm,1), 'mm')}
+    </div>
+    ${resCard('database','ความจุบาร์เรล (S_max=3.5D)', fmt(V_barrel,1), 'cm³')}
+    <div class="res-card">
+      <div class="flex items-center gap-2 mb-2"><i class="fas fa-chart-pie text-accent text-sm"></i><span class="res-label mb-0">อัตราเติมบาร์เรล</span></div>
+      <div class="res-val ${isOK?'':'text-red-400'}">${fmt(fillRatio,1)}%</div>
+      <div class="res-unit">${isOK ? 'อยู่ในช่วงปกติ (25–80%)' : 'นอกช่วงแนะนำ!'}</div>
+      ${barHTML(fillRatio)}${suggest}
+    </div>`;
+  window._lastResult = { type:'screw', inputs:{W,rho,D}, results:{V:fmt(V,2), S_mm:fmt(S_mm,1), fillRatio:fmt(fillRatio,1)} };
+}
+
+// ============================================================
+// 3. เวลาหล่อเย็น
+// ============================================================
+function calcCooling() {
+  const s = val('co-thick')/10, Tm=val('co-tmelt'), Tw=val('co-tmold'), Te=val('co-teject'), alpha=val('co-alpha');
+  if (!s||!Tm||!Tw||!Te||!alpha) { toast('กรุณากรอกข้อมูลให้ครบ','err'); return; }
+  if (Te>=Tm) { toast('อุณหภูมิดันออกต้องต่ำกว่าอุณหภูมิหลอม','err'); return; }
+  if (Te<=Tw) { toast('อุณหภูมิดันออกต้องสูงกว่าอุณหภูมิพิมพ์','err'); return; }
+  const t = (s*s)/(PI*PI*alpha)*LN(1.33*(Tm-Tw)/(Te-Tw));
+  $('co-results').innerHTML = `
+    ${resCard('snowflake','เวลาหล่อเย็นโดยประมาณ', fmt(t,2), 'วินาที',
+      `<div class="text-xs text-muted mt-2">= ${fmt(t/60,2)} นาที | ความหนา ${val('co-thick')} mm</div>`)}
+    <div class="res-card"><div class="text-xs text-muted">หมายเหตุ: สูตรนี้สำหรับผนังแบน ผลลัพธ์จริงอาจแตกต่างตามรูปทรงและระบบระบายความร้อน</div></div>`;
+  window._lastResult = { type:'cooling', inputs:{thick:val('co-thick'),Tm,Tw,Te,alpha}, results:{t:fmt(t,2)} };
+}
+
+// ============================================================
+// 4. รอบเวลาฉีด
+// ============================================================
+function calcCycle() {
+  const tI=val('cy-inject'),tH=val('cy-hold'),tC=val('cy-cool'),tO=val('cy-open'),tE=val('cy-eject'),tCl=val('cy-close');
+  const cav=Math.max(1,val('cy-cav'));
+  const total=tI+tH+tC+tO+tE+tCl;
+  const pph=(3600/total)*cav;
+  $('cy-results').innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      ${resCard('rotate','รอบเวลาฉีดรวม', fmt(total,2), 'วินาที')}
+      ${resCard('tachometer-alt','ผลผลิต', fmt(pph,0), 'ชิ้น/ชม.')}
+    </div>
+    <div class="res-card">
+      <div class="flex items-center gap-2 mb-3"><i class="fas fa-chart-bar text-accent text-sm"></i><span class="res-label mb-0">สัดส่วนเวลาแต่ละขั้นตอน</span></div>
+      ${timeBar('ฉีด',tI,total)}${timeBar('ย้ำ',tH,total)}${timeBar('หล่อเย็น',tC,total,'#3B82F6')}${timeBar('เปิดพิมพ์',tO,total)}${timeBar('ดันชิ้นงาน',tE,total)}${timeBar('ปิดพิมพ์',tCl,total)}
+    </div>
+    <div class="res-card text-center">
+      <div class="text-xs text-muted mb-1">เวลาต่อชิ้น (รวม ${cav} โพรง)</div>
+      <div class="res-val text-xl">${fmt(total/cav,2)}</div><div class="res-unit">วินาที/ชิ้น</div>
+    </div>`;
+  window._lastResult = { type:'cycle', inputs:{tI,tH,tC,tO,tE,tCl,cav}, results:{total:fmt(total,2), pph:fmt(pph,0)} };
+}
+function timeBar(label,t,total,color) {
+  const pct=total>0?(t/total*100):0;
+  return `<div class="flex items-center gap-3 mb-2 text-xs">
+    <span class="w-16 text-right text-muted">${label}</span>
+    <div class="flex-1 bar-track"><div class="bar-fill" style="width:${pct}%;background:${color||'#F59E0B'}"></div></div>
+    <span class="w-20 text-accent-l">${fmt(t,1)}s (${fmt(pct,0)}%)</span></div>`;
+}
+
+// ============================================================
+// 5. อัตราการไหล
+// ============================================================
+function calcFlow() {
+  const D=val('fl-dia')/10, V=val('fl-speed')/10, Vs=val('fl-vol');
+  if (!D||!V) { toast('กรุณากรอกขนาดสกรูและความเร็ว','err'); return; }
+  const Q=(PI/4)*D*D*V;
+  let extra='';
+  if (Vs>0) { const tI=Vs/Q; extra=resCard('clock','เวลาฉีดโดยประมาณ',fmt(tI,3),'วินาที',`<div class="text-xs text-muted mt-1">ช็อต ${fmt(Vs,1)} cm³</div>`); }
+  $('fl-results').innerHTML = `
+    ${resCard('gauge-high','อัตราการไหลปริมาตร',fmt(Q,2),'cm³/s')}
+    ${resCard('water','อัตราการไหล',fmt(Q*60,1),'cm³/นาที')}${extra}`;
+  window._lastResult = { type:'flow', inputs:{dia:val('fl-dia'),speed:val('fl-speed'),vol:Vs}, results:{Q:fmt(Q,2)} };
+}
+
+// ============================================================
+// 6. จำนวนโพรง
+// ============================================================
+function calcCavity() {
+  const Fm=val('ca-fmachine'),Vm=val('ca-vmax'),Ap=val('ca-apart'),Vp=val('ca-vpart'),P=val('ca-pressure');
+  if (!Fm||!Vm||!Ap||!Vp||!P) { toast('กรุณากรอกข้อมูลให้ครบ','err'); return; }
+  const n1=(Fm*1000*0.8)/(P*Ap), n2=(Vm*0.8)/Vp;
+  const nF=Math.max(1,Math.floor(Math.min(n1,n2)));
+  const lim=n1<=n2?'แรงปิดพิมพ์':'ปริมาตรฉีด';
+  $('ca-results').innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      ${resCard('lock','จำกัดแรงปิด (n₁)',fmt(n1,1),'โพรง',`<div class="text-xs text-muted mt-1">${fmt(Fm*1000*0.8,0)} kg / (${P} × ${fmt(Ap,1)})</div>`)}
+      ${resCard('cube','จำกัดปริมาตร (n₂)',fmt(n2,1),'โพรง',`<div class="text-xs text-muted mt-1">${fmt(Vm*0.8,1)} / ${fmt(Vp,1)} cm³</div>`)}
+    </div>
+    ${resCard('grip','จำนวนโพรงที่แนะนำ',nF,'โพรง',`<div class="text-xs text-muted mt-2">จำกัดโดย: <b class="text-accent-l">${lim}</b></div>`)}`;
+  window._lastResult = { type:'cavity', inputs:{Fm,Vm,Ap,Vp,P}, results:{n1:fmt(n1,1),n2:fmt(n2,1),nFinal:nF} };
+}
+
+// ============================================================
+// 7. การหดตัว
+// ============================================================
+function calcShrink() {
+  const mode=$('sh-mode').value, x=val('sh-x'),y=val('sh-y'),z=val('sh-z'),sF=val('sh-flow'),sT=val('sh-trans');
+  if (!x&&!y&&!z) { toast('กรุณากรอกขนาดอย่างน้อย 1 ค่า','err'); return; }
+  if (!sF&&!sT) { toast('กรุณากรอกอัตราการหดตัว','err'); return; }
+  const calc=(v,s)=>v?(mode==='mold'?v*(1+s):v/(1+s)):null;
+  const rx=calc(x,sT),ry=calc(y,sT),rz=calc(z,sF);
+  const dl=mode==='mold'?'ขนาดแม่พิมพ์':'ขนาดชิ้นงาน';
+  $('sh-results').innerHTML = `
+    <div class="res-card">
+      <div class="flex items-center gap-2 mb-4"><i class="fas fa-compress text-accent text-sm"></i><span class="text-white font-semibold">${dl}</span></div>
+      <div class="space-y-3">${dimRow('X',rx,sT,'ขวางทิศทางไหล')}${dimRow('Y',ry,sT,'ขวางทิศทางไหล')}${dimRow('Z',rz,sF,'ทิศทางไหล')}</div>
+    </div>
+    <div class="res-card"><div class="text-xs text-muted"><b class="text-accent-l">สูตร:</b> ${mode==='mold'?'L<sub>mold</sub> = L<sub>part</sub> × (1 + S)':'L<sub>part</sub> = L<sub>mold</sub> / (1 + S)'}<br>
+    ทิศทางไหล S = ${sF} (${(sF*100).toFixed(2)}%) | ขวางทิศทาง S = ${sT} (${(sT*100).toFixed(2)}%)</div></div>`;
+  window._lastResult = { type:'shrink', inputs:{mode,x,y,z,sF,sT}, results:{rx:rx?fmt(rx,3):'-',ry:ry?fmt(ry,3):'-',rz:rz?fmt(rz,3):'-'} };
+}
+function dimRow(axis,v,shrink,dir) {
+  if (v===null) return `<div class="flex items-center gap-3 text-xs text-muted"><span class="w-8">${axis}</span> —</div>`;
+  return `<div class="flex items-center justify-between text-sm"><span class="text-muted w-8 font-semibold">${axis}</span><span class="res-val text-lg">${fmt(v,3)}</span><span class="res-unit w-20">mm</span><span class="text-xs text-muted w-28 text-right">(${dir})</span></div>`;
+}
+function toggleShrinkMode() {
+  const m=$('sh-mode').value, l=m==='mold'?'ขนาดชิ้นงาน':'ขนาดแม่พิมพ์';
+  $('sh-lbl-x').textContent=l+' X'; $('sh-lbl-y').textContent=l+' Y'; $('sh-lbl-z').textContent=l+' Z';
+}
+
+// ============================================================
+// Local Storage
+// ============================================================
+function saveResult(type) {
+  if (!window._lastResult || window._lastResult.type !== type) { toast('กรุณาคำนวณก่อนบันทึก','err'); return; }
+  const partName = $('partName').value.trim() || 'ไม่ระบุชื่อ';
+  const mat = $('matSelect').value || '-';
+  const ts = new Date().toLocaleString('th-TH', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+  const record = { id:Date.now(), partName, type, material:mat, inputs:window._lastResult.inputs, results:window._lastResult.results, timestamp:ts };
+  let data = JSON.parse(localStorage.getItem('inj_calc_data') || '[]');
+  data.unshift(record);
+  if (data.length > 200) data = data.slice(0, 200);
+  localStorage.setItem('inj_calc_data', JSON.stringify(data));
+  toast(`บันทึก "${partName}" เรียบร้อยแล้ว`,'ok');
+}
+
+function renderSaved() {
+  let data = JSON.parse(localStorage.getItem('inj_calc_data') || '[]');
+  const container = $('saved-list');
+  const kw = ($('savedSearch')?.value || '').trim().toLowerCase();
+  if (kw) data = data.filter(r => (r.partName||'').toLowerCase().includes(kw) || (r.material||'').toLowerCase().includes(kw) || (TAB_LABELS[r.type]||'').includes(kw));
+  if (!data.length) { container.innerHTML = `<div class="text-center text-muted py-12"><i class="fas fa-inbox text-3xl mb-3 block opacity-30"></i>${kw?'ไม่พบข้อมูลที่ตรงกัน':'ยังไม่มีข้อมูลที่บันทึก'}</div>`; return; }
+  const allData = JSON.parse(localStorage.getItem('inj_calc_data') || '[]');
+  container.innerHTML = data.map(r => {
+    const ri = allData.findIndex(d => d.id === r.id);
+    const resStr = Object.entries(r.results).map(([k,v]) => {
+      const lb = { A_total:'พื้นที่ฉายรวม',F_ton:'แรงปิด',recMachine:'เครื่องแนะนำ',V:'ปริมาตรช็อต',S_mm:'ระยะถอย',fillRatio:'อัตระเติม',t:'เวลาหล่อเย็น',total:'รอบเวลา',pph:'ผลผลิต',Q:'อัตราไหล',n1:'จำกัดแรง',n2:'จำกัดปริมาตร',nFinal:'โพรงแนะนำ',rx:'X',ry:'Y',rz:'Z' };
+      return `<span class="inline-block bg-bg px-2 py-0.5 rounded text-xs mr-1 mb-1">${lb[k]||k}: <b class="text-accent-l">${v}</b></span>`;
+    }).join('');
+    const mn = r.material!=='-'?(MAT[r.material]?.name||r.material):'';
+    const mc = r.material!=='-'&&MAT[r.material]?MAT[r.material].color:'#6B7280';
+    return `<div class="save-card"><div class="flex items-start justify-between gap-3"><div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 mb-1 flex-wrap">
+        <span class="text-xs px-2 py-0.5 rounded bg-accent/10 text-accent font-semibold"><i class="fas fa-${TAB_ICONS[r.type]||'calculator'} mr-1"></i>${TAB_LABELS[r.type]||r.type}</span>
+        ${mn?`<span class="text-xs px-2 py-0.5 rounded flex items-center gap-1" style="background:${mc}15;color:${mc}"><span class="inline-block w-2 h-2 rounded-full" style="background:${mc}"></span>${mn}</span>`:''}
+      </div>
+      <div class="text-base text-white font-semibold mb-2 truncate flex items-center gap-2"><i class="fas fa-tag text-accent text-xs shrink-0"></i><span class="truncate">${r.partName||'ไม่ระบุชื่อ'}</span></div>
+      <div class="flex flex-wrap">${resStr}</div>
+    </div><div class="text-right shrink-0"><div class="text-xs text-muted mb-2 whitespace-nowrap">${r.timestamp}</div><button class="btn-del" onclick="deleteSaved(${ri})"><i class="fas fa-trash-can mr-1"></i>ลบ</button></div></div></div>`;
+  }).join('');
+}
+
+function deleteSaved(i) {
+  let d=JSON.parse(localStorage.getItem('inj_calc_data')||'[]');
+  if(i>=0&&i<d.length){const n=d[i].partName||'รายการนี้';d.splice(i,1);localStorage.setItem('inj_calc_data',JSON.stringify(d));renderSaved();toast(`ลบ "${n}" เรียบร้อย`,'info');}
+}
+function clearAllSaved() {
+  const d=JSON.parse(localStorage.getItem('inj_calc_data')||'[]');
+  if(!d.length){toast('ไม่มีข้อมูลที่จะลบ','info');return;}
+  $('saved-list').innerHTML=`<div class="res-card text-center py-8"><i class="fas fa-triangle-exclamation text-red-400 text-3xl mb-3"></i><p class="text-white mb-4">ต้องการลบทั้งหมด <b>${d.length}</b> รายการ?</p><div class="flex justify-center gap-3"><button class="btn-del px-6 py-2" onclick="confirmClearAll()"><i class="fas fa-trash mr-1"></i>ยืนยันลบ</button><button class="btn-save" onclick="renderSaved()"><i class="fas fa-xmark mr-1"></i>ยกเลิก</button></div></div>`;
+}
+function confirmClearAll() { localStorage.removeItem('inj_calc_data'); renderSaved(); toast('ล้างข้อมูลทั้งหมดเรียบร้อย','ok'); }
+function exportData() {
+  const d=JSON.parse(localStorage.getItem('inj_calc_data')||'[]');
+  if(!d.length){toast('ไม่มีข้อมูลที่จะส่งออก','info');return;}
+  const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
+  const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=`injection_calc_${Date.now()}.json`;a.click();URL.revokeObjectURL(u);toast('ส่งออกข้อมูลเรียบร้อย','ok');
+}
+
+// ============================================================
+// Toast
+// ============================================================
+function toast(msg,type='ok') {
+  const ic={ok:'check-circle',err:'circle-exclamation',info:'circle-info'};
+  const el=document.createElement('div');el.className=`toast-item ${type}`;
+  el.innerHTML=`<i class="fas fa-${ic[type]||'circle-info'}"></i> ${msg}`;
+  $('toast-box').appendChild(el);requestAnimationFrame(()=>el.classList.add('show'));
+  setTimeout(()=>{el.classList.remove('show');setTimeout(()=>el.remove(),350);},3000);
+}
+
+// ============================================================
+// คำนวณเวลาหล่อเย็นอัตโนมัติในแท็บรอบเวลาฉีด
+// ============================================================
+document.addEventListener('input', function(e) {
+  if (e.target.id === 'cy-thick') {
+    const thick=val('cy-thick'),alpha=val('co-alpha'),Tm=val('co-tmelt'),Tw=val('co-tmold'),Te=val('co-teject');
+    if(thick>0&&alpha>0&&Tm>Tw&&Te>Tw&&Te<Tm){const s=thick/10;const t=(s*s)/(PI*PI*alpha)*LN(1.33*(Tm-Tw)/(Te-Tw));$('cy-cool').value=t.toFixed(1);}
+  }
+});
+</script>
+</body>
+</html>
